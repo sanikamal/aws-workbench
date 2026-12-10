@@ -44,6 +44,7 @@ workbench = "cli.main:main"
 s3-copy = "cli.s3_copy:main"
 lambda-layer = "cli.lambda_layer:main"
 bedrock-guardrail-copy = "cli.bedrock_guardrail:main"
+bedrock-agent-cache = "cli.bedrock_agent_cache:main"
 
 [project.optional-dependencies]
 dev = [

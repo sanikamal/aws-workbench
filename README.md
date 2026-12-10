@@ -129,6 +129,16 @@ bedrock-guardrail-copy
 
 The tool selects source and destination accounts and regions, picks the guardrail and version (`DRAFT` or a published version number), handles name collisions (update existing or create with a new name), optionally publishes a numbered version in the destination account after copying, and shows a full summary before confirming. All policy types are translated: Topic Policies, Content Policies, Word Policies, Sensitive Info/PII, Custom Regex, and Contextual Grounding Policies.
 
+### `bedrock-agent-cache`
+
+Enables or disables prompt caching on an Amazon Bedrock Agent (Classic).
+
+```bash
+bedrock-agent-cache
+```
+
+The tool selects an account and region, lists available Bedrock Agents, prompts you to choose one, then asks whether to enable or disable prompt caching. Enable sets the ORCHESTRATION prompt override with `additionalModelRequestFields: {"cache_control": {"type": "ephemeral"}}` — the correct method for Claude models via Bedrock Agents Classic (cachePoint inside basePromptTemplate is not supported by the Agents API). Disable reverts to an empty `promptConfigurations` list (default behavior). Both paths call `prepare_agent` and poll until the agent reaches `PREPARED` status.
+
 ---
 
 ## Repository Structure
@@ -160,13 +170,15 @@ aws-workbench/
 │   │   ├── models.py
 │   │   └── publisher.py
 │   └── bedrock/
-│       └── guardrail.py
+│       ├── guardrail.py
+│       └── agent_cache.py
 │
 ├── cli/                        # CLI entry points
 │   ├── main.py                 # aws-workbench / workbench hub
 │   ├── s3_copy.py              # s3-copy
 │   ├── lambda_layer.py         # lambda-layer
-│   └── bedrock_guardrail.py    # bedrock-guardrail-copy
+│   ├── bedrock_guardrail.py    # bedrock-guardrail-copy
+│   └── bedrock_agent_cache.py  # bedrock-agent-cache
 │
 └── config/
     └── accounts.example.yaml
@@ -241,6 +253,7 @@ Select Profile / Account
 - [x] S3 Cross-Account object copy (`s3-copy`)
 - [x] Lambda Layer CodeBuild builder & manager (`lambda-layer`)
 - [x] Bedrock Guardrail cross-account/region copier (`bedrock-guardrail-copy`)
+- [x] Bedrock Agent prompt cache enable/disable (`bedrock-agent-cache`)
 
 ### Phase 2 — Data Engineering (Planned)
 
