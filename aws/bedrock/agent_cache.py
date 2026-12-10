@@ -230,16 +230,27 @@ def disable_agent_cache(
     session: boto3.Session, agent_id: str, region: str | None = None
 ) -> dict[str, Any]:
     """
-    Disable prompt caching on a Bedrock Agent by reverting to empty promptConfigurations.
+    Disable prompt caching on a Bedrock Agent by removing only the ORCHESTRATION
+    prompt configuration entry.
 
-    Retrieves current agent configuration, calls update_agent with an empty
-    promptConfigurations list (Bedrock default), then prepares the agent and
-    polls until PREPARED.
+    Retrieves current agent configuration, drops the ORCHESTRATION entry (letting
+    Bedrock use its built-in default for orchestration), and preserves every other
+    prompt configuration (PRE_PROCESSING, POST_PROCESSING, etc.) byte-for-byte.
 
     Returns a dict with agent_id, agent_name, status, action, version, and alias_updated.
     """
     client = get_bedrock_agent_client(session, region)
     agent = get_agent(session, agent_id, region)
+
+    # Retrieve existing prompt configurations from the agent.
+    existing_configs: list[dict[str, Any]] = (
+        agent.get("promptOverrideConfiguration", {}).get("promptConfigurations", [])
+    )
+
+    # Keep every entry that is NOT ORCHESTRATION, exactly as returned by get_agent.
+    other_configs: list[dict[str, Any]] = [
+        config for config in existing_configs if config.get("promptType") != "ORCHESTRATION"
+    ]
 
     update_kwargs: dict[str, Any] = {
         "agentId": agent_id,
@@ -247,7 +258,7 @@ def disable_agent_cache(
         "foundationModel": agent["foundationModel"],
         "agentResourceRoleArn": agent["agentResourceRoleArn"],
         "instruction": agent.get("instruction", ""),
-        "promptOverrideConfiguration": {"promptConfigurations": []},
+        "promptOverrideConfiguration": {"promptConfigurations": other_configs},
     }
 
     if "idleSessionTTLInSeconds" in agent:
