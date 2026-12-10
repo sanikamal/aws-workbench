@@ -7,6 +7,23 @@ import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
 
+def _sanitize_prompt_config(config: dict) -> dict:
+    """
+    Strip fields that Bedrock rejects when promptCreationMode is DEFAULT.
+
+    If promptCreationMode is "DEFAULT" (or absent), return only the two
+    fields Bedrock accepts for DEFAULT entries: promptType and promptCreationMode.
+
+    If promptCreationMode is "OVERRIDDEN", return the entry unchanged.
+    """
+    if config.get("promptCreationMode", "DEFAULT") == "OVERRIDDEN":
+        return config
+    return {
+        "promptType": config["promptType"],
+        "promptCreationMode": "DEFAULT",
+    }
+
+
 def get_bedrock_agent_client(session: boto3.Session, region: str | None = None):
     """Return a Boto3 bedrock-agent client for the given session and region."""
     return session.client("bedrock-agent", region_name=region or session.region_name)
@@ -170,6 +187,9 @@ def enable_agent_cache(
         else:
             other_configs.append(config)
 
+    # Sanitize non-ORCHESTRATION entries: strip fields that Bedrock rejects for DEFAULT mode.
+    sanitized_other_configs = [_sanitize_prompt_config(c) for c in other_configs]
+
     # Build the new ORCHESTRATION config.
     if orchestration_entry is not None:
         # Start from the existing entry so all current fields are preserved.
@@ -178,9 +198,12 @@ def enable_agent_cache(
         # No existing entry — build a minimal one.
         new_orchestration = {
             "promptType": "ORCHESTRATION",
-            "promptCreationMode": "OVERRIDDEN",
-            "promptState": "ENABLED",
         }
+
+    # The ORCHESTRATION entry must be OVERRIDDEN so that additionalModelRequestFields
+    # is accepted by Bedrock.
+    new_orchestration["promptCreationMode"] = "OVERRIDDEN"
+    new_orchestration.setdefault("promptState", "ENABLED")
 
     # Build cache_control based on the requested TTL.
     if ttl == "1h":
@@ -191,7 +214,7 @@ def enable_agent_cache(
     # Merge in (or overwrite) the cache_control field only.
     new_orchestration["additionalModelRequestFields"] = {"cache_control": cache_control}
 
-    new_prompt_configurations = other_configs + [new_orchestration]
+    new_prompt_configurations = sanitized_other_configs + [new_orchestration]
 
     update_kwargs: dict[str, Any] = {
         "agentId": agent_id,
@@ -247,9 +270,12 @@ def disable_agent_cache(
         agent.get("promptOverrideConfiguration", {}).get("promptConfigurations", [])
     )
 
-    # Keep every entry that is NOT ORCHESTRATION, exactly as returned by get_agent.
+    # Keep every entry that is NOT ORCHESTRATION, sanitized to strip fields that
+    # Bedrock rejects for DEFAULT-mode entries.
     other_configs: list[dict[str, Any]] = [
-        config for config in existing_configs if config.get("promptType") != "ORCHESTRATION"
+        _sanitize_prompt_config(config)
+        for config in existing_configs
+        if config.get("promptType") != "ORCHESTRATION"
     ]
 
     update_kwargs: dict[str, Any] = {
