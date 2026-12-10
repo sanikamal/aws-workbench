@@ -76,7 +76,23 @@ def run_bedrock_agent_cache() -> int:
 
     action_label = "Enable" if action_choice == "1" else "Disable"
 
-    # 7. Summary
+    # 7. TTL selection (only when enabling)
+    ttl: str | None = None
+    ttl_label = "N/A"
+    if action_choice == "1":
+        print("\nCache TTL:")
+        print("  1. 5 minutes (default)")
+        print("  2. 1 hour")
+
+        ttl_choice = input("\nChoice [1]: ").strip() or "1"
+        if ttl_choice == "2":
+            ttl = "1h"
+            ttl_label = "1 hour"
+        else:
+            ttl = None
+            ttl_label = "5 minutes (default)"
+
+    # 8. Summary
     print(f"\nAWS Bedrock Agent Cache Manager — Summary")
     print("=" * 42)
     print(f"  Account       : {account['profile']} ({account_id})")
@@ -84,21 +100,28 @@ def run_bedrock_agent_cache() -> int:
     print(f"  Agent Name    : {agent_name}")
     print(f"  Agent ID      : {agent_id}")
     print(f"  Action        : {action_label} prompt caching")
+    if action_choice == "1":
+        print(f"  Cache TTL     : {ttl_label}")
 
-    # 8. Confirm
+    # 9. Confirm
     confirm = input("\nProceed? [y/N]: ").strip().lower()
     if confirm not in ("y", "yes"):
         print("\nOperation cancelled.")
         return 0
 
-    # 9. Execute
+    # 10. Execute
     if action_choice == "1":
         print(f"\nEnabling prompt caching on agent '{agent_name}'...")
         try:
-            result = enable_agent_cache(session, agent_id, region)
+            result = enable_agent_cache(session, agent_id, region, ttl=ttl)
+            alias_msg = (
+                f"Alias updated to v{result['version']}."
+                if result["alias_updated"]
+                else f"No alias found — version {result['version']} published but no alias updated."
+            )
             print(
                 f"\n✓ Prompt caching ENABLED on agent '{result['agent_name']}'. "
-                f"Status: {result['status']}"
+                f"Status: {result['status']} | Version: {result['version']} | {alias_msg}"
             )
         except Exception as exc:
             print(f"\n✗ Failed to enable prompt caching: {exc}")
@@ -107,9 +130,14 @@ def run_bedrock_agent_cache() -> int:
         print(f"\nDisabling prompt caching on agent '{agent_name}'...")
         try:
             result = disable_agent_cache(session, agent_id, region)
+            alias_msg = (
+                f"Alias updated to v{result['version']}."
+                if result["alias_updated"]
+                else f"No alias found — version {result['version']} published but no alias updated."
+            )
             print(
                 f"\n✓ Prompt caching DISABLED on agent '{result['agent_name']}'. "
-                f"Status: {result['status']}"
+                f"Status: {result['status']} | Version: {result['version']} | {alias_msg}"
             )
         except Exception as exc:
             print(f"\n✗ Failed to disable prompt caching: {exc}")

@@ -80,8 +80,64 @@ def prepare_and_poll(
     raise TimeoutError(f"Timed out waiting for agent '{agent_id}' to reach PREPARED status.")
 
 
+def create_and_route_version(client, agent_id: str) -> dict[str, Any]:
+    """
+    Publish a new agent version and update the first alias to route traffic to it.
+
+    Steps:
+      1. Call create_agent_version to publish a new version.
+      2. List all aliases (auto-paginated).
+      3. If at least one alias exists, update the first one to point at the new version.
+      4. If no aliases exist, print a warning and skip the alias update.
+
+    Returns a dict with 'version' (int) and 'alias_updated' (bool).
+    """
+    # 1. Publish new version.
+    version_response = client.create_agent_version(agentId=agent_id)
+    version_number = int(version_response["agentVersion"]["agentVersion"])
+    print(f"  Published agent version: {version_number}")
+
+    # 2. List all aliases with auto-pagination.
+    aliases: list[dict[str, Any]] = []
+    next_token = None
+    while True:
+        kwargs: dict[str, Any] = {"agentId": agent_id}
+        if next_token:
+            kwargs["nextToken"] = next_token
+        alias_response = client.list_agent_aliases(**kwargs)
+        aliases.extend(alias_response.get("agentAliasSummaries", []))
+        next_token = alias_response.get("nextToken")
+        if not next_token:
+            break
+
+    # 3. Update first alias, or warn if none exist.
+    if not aliases:
+        print(
+            f"  ⚠ Warning: no alias found for agent '{agent_id}'. "
+            f"Version {version_number} was published but no alias was updated."
+        )
+        return {"version": version_number, "alias_updated": False}
+
+    first_alias = aliases[0]
+    alias_id = first_alias["agentAliasId"]
+    alias_name = first_alias["agentAliasName"]
+
+    client.update_agent_alias(
+        agentId=agent_id,
+        agentAliasId=alias_id,
+        agentAliasName=alias_name,
+        routingConfiguration=[{"agentVersion": str(version_number)}],
+    )
+    print(f"  Alias '{alias_name}' ({alias_id}) now routes to version {version_number}.")
+
+    return {"version": version_number, "alias_updated": True}
+
+
 def enable_agent_cache(
-    session: boto3.Session, agent_id: str, region: str | None = None
+    session: boto3.Session,
+    agent_id: str,
+    region: str | None = None,
+    ttl: str | None = None,
 ) -> dict[str, Any]:
     """
     Enable prompt caching on a Bedrock Agent via additionalModelRequestFields.
@@ -90,7 +146,12 @@ def enable_agent_cache(
     ORCHESTRATION prompt override and cache_control set to ephemeral,
     then prepares the agent and polls until PREPARED.
 
-    Returns a dict with agent_id, agent_name, status, and action.
+    Args:
+        ttl: Optional TTL string. Pass '1h' to include a TTL of 1 hour in the
+             cache_control field. Any other value (including None) uses the
+             default ephemeral cache with no explicit TTL (Bedrock default: 5 min).
+
+    Returns a dict with agent_id, agent_name, status, action, version, and alias_updated.
     """
     client = get_bedrock_agent_client(session, region)
     agent = get_agent(session, agent_id, region)
@@ -121,10 +182,14 @@ def enable_agent_cache(
             "promptState": "ENABLED",
         }
 
+    # Build cache_control based on the requested TTL.
+    if ttl == "1h":
+        cache_control: dict[str, Any] = {"type": "ephemeral", "ttl": "1h"}
+    else:
+        cache_control = {"type": "ephemeral"}
+
     # Merge in (or overwrite) the cache_control field only.
-    new_orchestration["additionalModelRequestFields"] = {
-        "cache_control": {"type": "ephemeral"}
-    }
+    new_orchestration["additionalModelRequestFields"] = {"cache_control": cache_control}
 
     new_prompt_configurations = other_configs + [new_orchestration]
 
@@ -149,11 +214,15 @@ def enable_agent_cache(
 
     final_status = prepare_and_poll(client, agent_id)
 
+    version_info = create_and_route_version(client, agent_id)
+
     return {
         "agent_id": agent_id,
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "enabled",
+        "version": version_info["version"],
+        "alias_updated": version_info["alias_updated"],
     }
 
 
@@ -167,7 +236,7 @@ def disable_agent_cache(
     promptConfigurations list (Bedrock default), then prepares the agent and
     polls until PREPARED.
 
-    Returns a dict with agent_id, agent_name, status, and action.
+    Returns a dict with agent_id, agent_name, status, action, version, and alias_updated.
     """
     client = get_bedrock_agent_client(session, region)
     agent = get_agent(session, agent_id, region)
@@ -191,9 +260,13 @@ def disable_agent_cache(
 
     final_status = prepare_and_poll(client, agent_id)
 
+    version_info = create_and_route_version(client, agent_id)
+
     return {
         "agent_id": agent_id,
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "disabled",
+        "version": version_info["version"],
+        "alias_updated": version_info["alias_updated"],
     }
