@@ -226,6 +226,16 @@ def enable_agent_cache(
 
     if "idleSessionTTLInSeconds" in agent:
         update_kwargs["idleSessionTTLInSeconds"] = agent["idleSessionTTLInSeconds"]
+    if "agentCollaboration" in agent:
+        update_kwargs["agentCollaboration"] = agent["agentCollaboration"]
+    if "description" in agent:
+        update_kwargs["description"] = agent["description"]
+    if "guardrailConfiguration" in agent:
+        update_kwargs["guardrailConfiguration"] = agent["guardrailConfiguration"]
+    if "memoryConfiguration" in agent:
+        update_kwargs["memoryConfiguration"] = agent["memoryConfiguration"]
+    if "customerEncryptionKeyArn" in agent:
+        update_kwargs["customerEncryptionKeyArn"] = agent["customerEncryptionKeyArn"]
 
     try:
         client.update_agent(**update_kwargs)
@@ -284,6 +294,16 @@ def disable_agent_cache(
 
     if "idleSessionTTLInSeconds" in agent:
         update_kwargs["idleSessionTTLInSeconds"] = agent["idleSessionTTLInSeconds"]
+    if "agentCollaboration" in agent:
+        update_kwargs["agentCollaboration"] = agent["agentCollaboration"]
+    if "description" in agent:
+        update_kwargs["description"] = agent["description"]
+    if "guardrailConfiguration" in agent:
+        update_kwargs["guardrailConfiguration"] = agent["guardrailConfiguration"]
+    if "memoryConfiguration" in agent:
+        update_kwargs["memoryConfiguration"] = agent["memoryConfiguration"]
+    if "customerEncryptionKeyArn" in agent:
+        update_kwargs["customerEncryptionKeyArn"] = agent["customerEncryptionKeyArn"]
 
     try:
         client.update_agent(**update_kwargs)
