@@ -67,6 +67,54 @@ def get_agent(session: boto3.Session, agent_id: str, region: str | None = None) 
 
 
 
+def update_alias(client, agent_id: str) -> dict[str, Any]:
+    """
+    Auto-paginate list_agent_aliases and update the first alias found.
+
+    Calls update_agent_alias with agentId, agentAliasId, and agentAliasName only —
+    no routingConfiguration parameter.
+
+    Returns {"alias_updated": True} on success, or {"alias_updated": False} when
+    no aliases exist.
+    """
+    aliases: list[dict[str, Any]] = []
+    next_token = None
+
+    try:
+        while True:
+            kwargs: dict[str, Any] = {"agentId": agent_id}
+            if next_token:
+                kwargs["nextToken"] = next_token
+            response = client.list_agent_aliases(**kwargs)
+            aliases.extend(response.get("agentAliasSummaries", []))
+            next_token = response.get("nextToken")
+            if not next_token:
+                break
+    except (ClientError, BotoCoreError) as exc:
+        raise RuntimeError(f"Unable to list aliases for agent '{agent_id}': {exc}") from exc
+
+    if not aliases:
+        print(f"  ⚠ No aliases found for agent '{agent_id}'; skipping alias update.")
+        return {"alias_updated": False}
+
+    first = aliases[0]
+    alias_id = first["agentAliasId"]
+    alias_name = first["agentAliasName"]
+
+    try:
+        client.update_agent_alias(
+            agentId=agent_id,
+            agentAliasId=alias_id,
+            agentAliasName=alias_name,
+        )
+    except (ClientError, BotoCoreError) as exc:
+        raise RuntimeError(
+            f"Unable to update alias '{alias_id}' for agent '{agent_id}': {exc}"
+        ) from exc
+
+    return {"alias_updated": True}
+
+
 def prepare_and_poll(
     client,
     agent_id: str,
@@ -185,12 +233,14 @@ def enable_agent_cache(
         raise RuntimeError(f"Unable to update agent '{agent_id}': {exc}") from exc
 
     final_status = prepare_and_poll(client, agent_id)
+    alias_result = update_alias(client, agent_id)
 
     return {
         "agent_id": agent_id,
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "enabled",
+        "alias_updated": alias_result["alias_updated"],
     }
 
 
@@ -241,10 +291,12 @@ def disable_agent_cache(
         raise RuntimeError(f"Unable to update agent '{agent_id}': {exc}") from exc
 
     final_status = prepare_and_poll(client, agent_id)
+    alias_result = update_alias(client, agent_id)
 
     return {
         "agent_id": agent_id,
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "disabled",
+        "alias_updated": alias_result["alias_updated"],
     }

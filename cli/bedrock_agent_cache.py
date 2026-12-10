@@ -118,20 +118,20 @@ def run_bedrock_agent_cache() -> int:
             print(f"\nEnabling prompt caching on agent '{agent_name}'...")
             try:
                 result = enable_agent_cache(session, agent_id, region, ttl=ttl)
+                alias_label = "Yes" if result.get("alias_updated") else "No"
                 print(
-                    f"\n✓ Prompt caching ENABLED on '{result['agent_name']}'. Status: {result['status']}"
+                    f"\n✓ Prompt caching ENABLED on '{result['agent_name']}'. Status: {result['status']} | Alias updated: {alias_label}"
                 )
-                print("  ℹ DRAFT updated. To go live, publish a new version and update your alias in the AWS console.")
             except Exception as exc:
                 print(f"\n✗ Failed to enable prompt caching: {exc}")
         else:
             print(f"\nDisabling prompt caching on agent '{agent_name}'...")
             try:
                 result = disable_agent_cache(session, agent_id, region)
+                alias_label = "Yes" if result.get("alias_updated") else "No"
                 print(
-                    f"\n✓ Prompt caching DISABLED on '{result['agent_name']}'. Status: {result['status']}"
+                    f"\n✓ Prompt caching DISABLED on '{result['agent_name']}'. Status: {result['status']} | Alias updated: {alias_label}"
                 )
-                print("  ℹ DRAFT updated. To go live, publish a new version and update your alias in the AWS console.")
             except Exception as exc:
                 print(f"\n✗ Failed to disable prompt caching: {exc}")
 
