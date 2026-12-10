@@ -99,22 +99,19 @@ def prepare_and_poll(
 
 def create_and_route_version(client, agent_id: str) -> dict[str, Any]:
     """
-    Publish a new agent version and update the first alias to route traffic to it.
+    Route the first alias for an agent to the DRAFT version.
+
+    Bedrock Agents always keeps a DRAFT version that reflects the latest
+    prepare_agent result, so no explicit version publish is needed.
 
     Steps:
-      1. Call create_agent_version to publish a new version.
-      2. List all aliases (auto-paginated).
-      3. If at least one alias exists, update the first one to point at the new version.
-      4. If no aliases exist, print a warning and skip the alias update.
+      1. List all aliases (auto-paginated).
+      2. If at least one alias exists, update the first one to route to DRAFT.
+      3. If no aliases exist, print a warning and skip the update.
 
-    Returns a dict with 'version' (int) and 'alias_updated' (bool).
+    Returns a dict with 'routed_to' ("DRAFT") and 'alias_updated' (bool).
     """
-    # 1. Publish new version.
-    version_response = client.create_agent_version(agentId=agent_id)
-    version_number = int(version_response["agentVersion"]["agentVersion"])
-    print(f"  Published agent version: {version_number}")
-
-    # 2. List all aliases with auto-pagination.
+    # 1. List all aliases with auto-pagination.
     aliases: list[dict[str, Any]] = []
     next_token = None
     while True:
@@ -127,13 +124,13 @@ def create_and_route_version(client, agent_id: str) -> dict[str, Any]:
         if not next_token:
             break
 
-    # 3. Update first alias, or warn if none exist.
+    # 2. Update first alias to route to DRAFT, or warn if none exist.
     if not aliases:
         print(
             f"  ⚠ Warning: no alias found for agent '{agent_id}'. "
-            f"Version {version_number} was published but no alias was updated."
+            f"Agent is prepared and live on DRAFT but no alias was updated."
         )
-        return {"version": version_number, "alias_updated": False}
+        return {"routed_to": "DRAFT", "alias_updated": False}
 
     first_alias = aliases[0]
     alias_id = first_alias["agentAliasId"]
@@ -143,11 +140,11 @@ def create_and_route_version(client, agent_id: str) -> dict[str, Any]:
         agentId=agent_id,
         agentAliasId=alias_id,
         agentAliasName=alias_name,
-        routingConfiguration=[{"agentVersion": str(version_number)}],
+        routingConfiguration=[{"agentVersion": "DRAFT"}],
     )
-    print(f"  Alias '{alias_name}' ({alias_id}) now routes to version {version_number}.")
+    print(f"  Alias '{alias_name}' ({alias_id}) now routes to DRAFT.")
 
-    return {"version": version_number, "alias_updated": True}
+    return {"routed_to": "DRAFT", "alias_updated": True}
 
 
 def enable_agent_cache(
@@ -244,7 +241,7 @@ def enable_agent_cache(
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "enabled",
-        "version": version_info["version"],
+        "routed_to": version_info["routed_to"],
         "alias_updated": version_info["alias_updated"],
     }
 
@@ -304,6 +301,6 @@ def disable_agent_cache(
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "disabled",
-        "version": version_info["version"],
+        "routed_to": version_info["routed_to"],
         "alias_updated": version_info["alias_updated"],
     }
