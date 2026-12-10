@@ -39,8 +39,11 @@ dependencies = [
 ]
 
 [project.scripts]
+aws-workbench = "cli.main:main"
+workbench = "cli.main:main"
 s3-copy = "cli.s3_copy:main"
 lambda-layer = "cli.lambda_layer:main"
+bedrock-guardrail-copy = "cli.bedrock_guardrail:main"
 
 [project.optional-dependencies]
 dev = [

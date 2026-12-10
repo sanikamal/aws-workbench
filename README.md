@@ -5,6 +5,7 @@
 > A practical engineering workbench for reusable AWS tools, data engineering utilities, machine learning workflows, AI/GenAI automation, infrastructure templates, packaging, and developer tooling.
 
 **Build once. Reuse everywhere. Improve continuously.**
+---
 
 ## Overview
 
@@ -1462,4 +1463,349 @@ Examples:
 
 Templates should remain generic enough to be reused.
 
+
+
+
+
+## 🚀 Quick Start (After Cloning)
+
+Follow these steps to set up and run AWS Workbench locally after cloning the repository.
+
+### Prerequisites
+
+* **Python**: Python 3.10 or higher.
+* **AWS CLI**: Installed and configured locally with AWS profiles or AWS SSO (`aws configure sso`).
+
+### 1. Clone & Navigate
+
+```bash
+git clone <repository-url>
+cd aws-workbench
+
+```
+
+### 2. Set Up Virtual Environment
+
+* **Linux / macOS**:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+
+```
+
+
+* **Windows (PowerShell)**:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+```
+
+
+* **Windows (CMD)**:
+```cmd
+python -m venv .venv
+.\.venv\Scripts\activate.bat
+
+```
+
+
+
+### 3. Install in Editable Mode
+
+Installing in editable mode (`-e`) installs dependencies and registers all CLI executable commands into your virtual environment:
+
+```bash
+pip install -e .
+
+```
+
 ---
+
+## 🛠️ Available CLI Commands
+
+Launch the unified central hub or execute specific tools directly from any terminal prompt inside your activated environment.
+
+### 1. Central Workbench Hub (`aws-workbench` or `workbench`)
+
+Launches the interactive landing menu to browse and execute tools:
+
+```bash
+aws-workbench
+# or
+workbench
+
+```
+
+```text
+============================================================
+Welcome to AWS Workbench
+============================================================
+  Personal AWS, Data & AI Engineering Toolkit
+
+Available Tools:
+  1. S3 Cross-Account Copy            (s3-copy)
+  2. Lambda Layer Builder & Manager   (lambda-layer)
+  3. Bedrock Guardrail Copier         (bedrock-guardrail-copy)
+  0. Exit
+
+Select a tool to launch:
+
+```
+
+---
+
+### 2. S3 Cross-Account Copy (`s3-copy`)
+
+Interactively copy objects or prefixes between AWS accounts and regions without manual cross-account policy setup.
+
+```bash
+s3-copy
+
+```
+
+* **Profile & Account Switcher**: Interactively select or add AWS CLI SSO profiles.
+* **Object Selection**: Transfer all objects, filter by prefix, or pick individual items.
+* **Auto Destination Provisioning**: Automatically creates missing destination buckets.
+* **Memory/Disk Streaming**: Streams data locally to bypass cross-account IAM role complexity.
+
+---
+
+### 3. Lambda Layer Builder & Manager (`lambda-layer`)
+
+Build, modify, update, and prune Python Lambda layers using isolated AWS CodeBuild environments.
+
+```bash
+lambda-layer
+
+```
+
+* **Build & Deploy**: Specify PyPI packages or import `requirements.txt`. Automatically creates temporary CodeBuild environments matching target runtimes (`python3.10` – `python3.14`) and architectures (`x86_64` / `arm64`).
+* **Modify & Upgrade**: Inspect existing layer versions, add/upgrade/remove dependencies, and publish new layer versions.
+* **Prune & Delete**: Clean up specific historical versions or prune old revisions.
+
+---
+
+### 4. Bedrock Guardrail Copier (`bedrock-guardrail-copy`)
+
+Copy or update Amazon Bedrock Guardrails across accounts and regions.
+
+```bash
+bedrock-guardrail-copy
+
+```
+
+* **Version Support**: Copy `DRAFT` or specific published version tags.
+* **Full Policy Replication**: Translates and maps Topic Policies, Content Policies, Word Policies, Sensitive Info/PII & Custom Regex, and Contextual Grounding Policies.
+* **Collision Handling**: Supports updating existing target guardrails or renaming them during copy.
+* **Version Publishing**: Optionally publishes a numbered version in the destination account after copying.
+
+---
+
+## Overview
+
+**AWS Workbench** is a personal engineering repository for turning real-world engineering work into reusable tools, automation, templates, workflows, and patterns.
+
+The purpose is simple:
+
+> **When a familiar engineering task appears, check AWS Workbench before solving it from scratch.**
+
+If a reusable solution already exists, use it.
+
+If it does not exist, build the solution, make it reusable, and add it to the workbench.
+
+---
+
+## Core Philosophy
+
+AWS Workbench follows a **real-work-first** development model.
+
+```text
+Real Project
+     │
+     ▼
+New Engineering Task
+     │
+     ▼
+Check AWS Workbench
+     │
+     ├───────────────┐
+     │               │
+    Found          Not Found
+     │               │
+     ▼               ▼
+   Reuse          Build
+     │               │
+     │               ▼
+     │          Test & Refine
+     │               │
+     │               ▼
+     │          Generalize
+     │               │
+     └───────┬───────┘
+             ▼
+      Add to Workbench
+             │
+             ▼
+       Reuse in Future
+
+```
+
+---
+
+## Long-Term Vision
+
+AWS Workbench is intended to become a long-term personal engineering platform across:
+
+* AWS infrastructure & Cloud automation
+* Data engineering pipelines
+* Machine learning workflows (SageMaker AI)
+* Generative AI & Bedrock automation
+* Packaging & Developer tooling
+
+---
+
+## 📌 Current Status & Roadmap
+
+### Phase 1 — Foundation & AWS Utilities
+
+* [x] AWS profile selection & multi-account authentication (`core/`)
+* [x] Interactive CLI convention & unified hub (`aws-workbench`)
+* [x] S3 Cross-Account object copy (`s3-copy`)
+* [x] Lambda Layer CodeBuild builder & manager (`lambda-layer`)
+* [x] Bedrock Guardrail cross-account/region copier (`bedrock-guardrail-copy`)
+
+### Phase 2 — Data Engineering (Planned)
+
+* [ ] S3 Data utilities
+* [ ] AWS Glue catalog & ETL templates
+* [ ] Amazon Athena query automation
+
+### Phase 3 — Machine Learning (Planned)
+
+* [ ] SageMaker processing & training utilities
+* [ ] SageMaker endpoint deployment & pipeline templates
+
+### Phase 4 — AI & Generative AI (Planned)
+
+* [ ] Bedrock Agent & Knowledge Base automation
+* [ ] AgentCore deployment templates
+
+---
+
+# 📁 Repository Structure
+
+```text
+aws-workbench/
+│
+├── README.md
+├── pyproject.toml
+├── .gitignore
+├── .editorconfig
+│
+├── core/                           # Reusable session & auth utilities
+│   ├── __init__.py
+│   ├── aws_auth.py
+│   ├── aws_profiles.py
+│   └── aws_session.py
+│
+├── aws/                            # AWS domain service modules
+│   ├── s3/
+│   │   ├── __init__.py
+│   │   ├── buckets.py
+│   │   ├── copy.py
+│   │   └── objects.py
+│   │
+│   ├── lambda_layer/
+│   │   ├── __init__.py
+│   │   ├── builder.py
+│   │   ├── codebuild.py
+│   │   ├── inspector.py
+│   │   ├── manager.py
+│   │   ├── models.py
+│   │   └── publisher.py
+│   │
+│   └── bedrock/
+│       ├── __init__.py
+│       └── guardrail.py
+│
+├── cli/                            # CLI interfaces & entry points
+│   ├── main.py                     # Central hub (aws-workbench)
+│   ├── s3_copy.py                  # s3-copy
+│   ├── lambda_layer.py             # lambda-layer
+│   └── bedrock_guardrail.py        # bedrock-guardrail-copy
+│
+└── config/
+    └── accounts.example.yaml
+
+```
+
+---
+
+## 6. Domains & Capabilities
+
+### 6.1 AWS Engineering
+
+* **Amazon S3**: Inspect, count, and copy objects across accounts.
+* **AWS Lambda & Layers**: Build runtimes via isolated CodeBuild environments, inspect `.dist-info/METADATA`, upgrade packages, and prune versions.
+
+### 6.2 Data Engineering
+
+* Reusable patterns for Glue, Athena, Redshift, and Lake Formation pipelines.
+
+### 6.3 Machine Learning
+
+* SageMaker AI processing, training jobs, endpoint deployment, and pipeline templates.
+
+### 6.4 AI & Generative AI
+
+* **Amazon Bedrock**: Manage and copy Guardrails (Topic, Content, Word, Sensitive Info/PII/Regex, Contextual Grounding) across accounts and regions.
+
+### 6.5 Infrastructure as Code
+
+* Supports Boto3, AWS CLI, CDK, SAM, CloudFormation, and Docker depending on requirements.
+
+### 6.6 Packaging & Build Automation
+
+* Lambda Layer ZIP builders, CodeBuild role automation, and dependency management.
+
+---
+
+## 7. AWS Account & Region Management
+
+Multi-account and multi-region support is built directly into the foundation:
+
+```text
+Select Profile / Account
+          │
+          ▼
+     Validate Account (STS)
+          │
+          ▼
+     Select Region
+          │
+          ▼
+    Create Boto3 Session
+          │
+          ▼
+    Run Workbench Tool
+
+```
+
+---
+
+## 8. Security Rules
+
+* **Never commit credentials**: Access keys, secret keys, session tokens, or private credentials must not be committed.
+* **Authentication**: Relies on standard AWS CLI credential chains, SSO (`aws sso login`), or STS AssumeRole.
+* **Cleanup**: Temporary build artifacts (S3 archives, local cache files) are automatically cleaned up on completion.
+
+---
+
+## 📄 License
+
+Personal Engineering Toolkit — Built for reusability and continuous improvement.
+
+```
+
+```
