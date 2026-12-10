@@ -97,55 +97,6 @@ def prepare_and_poll(
     raise TimeoutError(f"Timed out waiting for agent '{agent_id}' to reach PREPARED status.")
 
 
-def create_and_route_version(client, agent_id: str) -> dict[str, Any]:
-    """
-    Route the first alias for an agent to the DRAFT version.
-
-    Bedrock Agents always keeps a DRAFT version that reflects the latest
-    prepare_agent result, so no explicit version publish is needed.
-
-    Steps:
-      1. List all aliases (auto-paginated).
-      2. If at least one alias exists, update the first one to route to DRAFT.
-      3. If no aliases exist, print a warning and skip the update.
-
-    Returns a dict with 'routed_to' ("DRAFT") and 'alias_updated' (bool).
-    """
-    # 1. List all aliases with auto-pagination.
-    aliases: list[dict[str, Any]] = []
-    next_token = None
-    while True:
-        kwargs: dict[str, Any] = {"agentId": agent_id}
-        if next_token:
-            kwargs["nextToken"] = next_token
-        alias_response = client.list_agent_aliases(**kwargs)
-        aliases.extend(alias_response.get("agentAliasSummaries", []))
-        next_token = alias_response.get("nextToken")
-        if not next_token:
-            break
-
-    # 2. Update first alias to route to DRAFT, or warn if none exist.
-    if not aliases:
-        print(
-            f"  ⚠ Warning: no alias found for agent '{agent_id}'. "
-            f"Agent is prepared and live on DRAFT but no alias was updated."
-        )
-        return {"routed_to": "DRAFT", "alias_updated": False}
-
-    first_alias = aliases[0]
-    alias_id = first_alias["agentAliasId"]
-    alias_name = first_alias["agentAliasName"]
-
-    client.update_agent_alias(
-        agentId=agent_id,
-        agentAliasId=alias_id,
-        agentAliasName=alias_name,
-        routingConfiguration=[{"agentVersion": "DRAFT"}],
-    )
-    print(f"  Alias '{alias_name}' ({alias_id}) now routes to DRAFT.")
-
-    return {"routed_to": "DRAFT", "alias_updated": True}
-
 
 def enable_agent_cache(
     session: boto3.Session,
@@ -234,15 +185,11 @@ def enable_agent_cache(
 
     final_status = prepare_and_poll(client, agent_id)
 
-    version_info = create_and_route_version(client, agent_id)
-
     return {
         "agent_id": agent_id,
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "enabled",
-        "routed_to": version_info["routed_to"],
-        "alias_updated": version_info["alias_updated"],
     }
 
 
@@ -294,13 +241,9 @@ def disable_agent_cache(
 
     final_status = prepare_and_poll(client, agent_id)
 
-    version_info = create_and_route_version(client, agent_id)
-
     return {
         "agent_id": agent_id,
         "agent_name": agent["agentName"],
         "status": final_status,
         "action": "disabled",
-        "routed_to": version_info["routed_to"],
-        "alias_updated": version_info["alias_updated"],
     }

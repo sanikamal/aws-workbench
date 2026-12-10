@@ -118,14 +118,9 @@ def run_bedrock_agent_cache() -> int:
             print(f"\nEnabling prompt caching on agent '{agent_name}'...")
             try:
                 result = enable_agent_cache(session, agent_id, region, ttl=ttl)
-                alias_msg = (
-                    f"Alias routed to DRAFT."
-                    if result["alias_updated"]
-                    else "No alias found — agent is live on DRAFT but no alias was updated."
-                )
                 print(
                     f"\n✓ Prompt caching ENABLED on agent '{result['agent_name']}'. "
-                    f"Status: {result['status']} | Routed to: {result['routed_to']} | {alias_msg}"
+                    f"Status: {result['status']}"
                 )
             except Exception as exc:
                 print(f"\n✗ Failed to enable prompt caching: {exc}")
@@ -133,14 +128,9 @@ def run_bedrock_agent_cache() -> int:
             print(f"\nDisabling prompt caching on agent '{agent_name}'...")
             try:
                 result = disable_agent_cache(session, agent_id, region)
-                alias_msg = (
-                    f"Alias routed to DRAFT."
-                    if result["alias_updated"]
-                    else "No alias found — agent is live on DRAFT but no alias was updated."
-                )
                 print(
                     f"\n✓ Prompt caching DISABLED on agent '{result['agent_name']}'. "
-                    f"Status: {result['status']} | Routed to: {result['routed_to']} | {alias_msg}"
+                    f"Status: {result['status']}"
                 )
             except Exception as exc:
                 print(f"\n✗ Failed to disable prompt caching: {exc}")
