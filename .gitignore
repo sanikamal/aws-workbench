@@ -17,6 +17,8 @@ config/accounts.yaml
 # IDE
 .vscode/
 .idea/
+.agents/
+build/
 
 # OS
 .DS_Store
