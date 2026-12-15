@@ -18,13 +18,13 @@ If a reusable solution already exists, use it. If it doesn't, build it, generali
 
 **Prerequisites**
 
-- Python 3.13 or 3.14
+- Python 3.13 or higher
 - AWS CLI installed and configured with profiles or SSO (`aws configure sso`)
 
 **Steps**
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/sanikamal/aws-workbench.git
 cd aws-workbench
 ```
 
