@@ -141,51 +141,6 @@ The tool selects an account and region, lists available Bedrock Agents, prompts 
 
 ---
 
-## Repository Structure
-
-```
-aws-workbench/
-├── README.md
-├── pyproject.toml
-├── requirements.txt
-├── .gitignore
-├── .editorconfig
-│
-├── core/                       # Shared auth and session utilities
-│   ├── __init__.py
-│   ├── aws_auth.py
-│   ├── aws_profiles.py
-│   └── aws_session.py
-│
-├── aws/                        # AWS domain modules
-│   ├── s3/
-│   │   ├── buckets.py
-│   │   ├── copy.py
-│   │   └── objects.py
-│   ├── lambda_layer/
-│   │   ├── builder.py
-│   │   ├── codebuild.py
-│   │   ├── inspector.py
-│   │   ├── manager.py
-│   │   ├── models.py
-│   │   └── publisher.py
-│   └── bedrock/
-│       ├── guardrail.py
-│       └── agent_cache.py
-│
-├── cli/                        # CLI entry points
-│   ├── main.py                 # aws-workbench / workbench hub
-│   ├── s3_copy.py              # s3-copy
-│   ├── lambda_layer.py         # lambda-layer
-│   ├── bedrock_guardrail.py    # bedrock-guardrail-copy
-│   └── bedrock_agent_cache.py  # bedrock-agent-cache
-│
-└── config/
-    └── accounts.example.yaml
-```
-
----
-
 ## Core Philosophy
 
 AWS Workbench follows a **real-work-first** development model.
