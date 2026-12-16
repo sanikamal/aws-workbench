@@ -113,21 +113,33 @@ def add_aws_profile() -> str | None:
         return profile_name
 
     print()
-    print(
-        f"Starting AWS SSO configuration for "
-        f"'{profile_name}'..."
-    )
+    print("Authentication type:")
+    print("  1. AWS SSO / Identity Center")
+    print("  2. IAM Access Keys (Access Key ID + Secret Access Key)")
     print()
+
+    auth_choice = input("Choice [1]: ").strip()
+
+    if auth_choice == "2":
+        print()
+        print(
+            f"Starting AWS IAM access key configuration for "
+            f"'{profile_name}'..."
+        )
+        print()
+        configure_cmd = ["aws", "configure", "--profile", profile_name]
+    else:
+        print()
+        print(
+            f"Starting AWS SSO configuration for "
+            f"'{profile_name}'..."
+        )
+        print()
+        configure_cmd = ["aws", "configure", "sso", "--profile", profile_name]
 
     try:
         result = subprocess.run(
-            [
-                "aws",
-                "configure",
-                "sso",
-                "--profile",
-                profile_name,
-            ],
+            configure_cmd,
             check=False,
         )
 
